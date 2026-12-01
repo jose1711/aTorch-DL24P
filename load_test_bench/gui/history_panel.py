@@ -41,6 +41,7 @@ class HistoryPanel(QWidget):
         "charger": "Charger Load",
         "power_bank": "Power Bank Capacity",
         "monitor": "Monitor",
+        "cable": "Cable Test",
     }
 
     # Column indices
@@ -228,6 +229,8 @@ class HistoryPanel(QWidget):
 
                 if test_panel_type == "battery_charger":
                     conditions_str = self._format_charger_conditions(test_config)
+                elif test_panel_type == "cable":
+                    conditions_str = f"Max {test_config.get('max_current_a', 0):g}A"
                 else:
                     conditions_parts = []
                     if discharge_type and value:
@@ -282,6 +285,9 @@ class HistoryPanel(QWidget):
                     power_bank_info = data.get("power_bank_info", {})
                     manufacturer = power_bank_info.get("manufacturer", "")
                     device_name = power_bank_info.get("name", "")
+                elif test_panel_type == "cable":
+                    cable_info = data.get("cable_info", {})
+                    device_name = cable_info.get("name", "") or cable_info.get("type", "")
 
                 # Build summary with manufacturer prefix
                 if manufacturer:
@@ -294,6 +300,11 @@ class HistoryPanel(QWidget):
                     charger_info = data.get("charger_info", battery_info)
                     charger_model = charger_info.get("model", "")
                     summary_str = f"{full_name} {charger_model}".strip() if charger_model else full_name
+                elif test_panel_type == "cable":
+                    cable_r = summary_data.get("cable_resistance_ohm")
+                    if cable_r is None:
+                        cable_r = summary_data.get("total_resistance_ohm") or 0
+                    summary_str = f"{full_name}: {cable_r * 1000:.0f} mΩ, {summary_data.get('rating', '')}"
                 elif capacity > 0 or energy > 0:
                     summary_str = f"{full_name}: {capacity:.0f} mAh / {energy:.2f} Wh"
                 else:

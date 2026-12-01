@@ -150,3 +150,33 @@ def test_stored_limit_below_the_minimum_is_raised(window):
     window._check_ext_temp_cutoff(status(OPEN_PROBE_C))
     window._check_ext_temp_cutoff(status(OPEN_PROBE_C))
     assert window.events == [] and window._ext_temp_cutoff.limit_c == MIN_LIMIT_C
+
+
+def test_cable_test_trips_temperature_cutoff_without_logging(window):
+    window._test_logging = False
+    panel = window.cable_test_panel
+    panel.set_device_and_plot(window.device)
+    panel._test_running = True
+    panel._timer.start(250)
+    try:
+        window._check_ext_temp_cutoff(status(61))
+        assert window.events == [] and panel._timer.isActive()
+        window._check_ext_temp_cutoff(status(61))
+        assert "turn_off" in window.events and "notify" in window.events
+        assert not panel._test_running and not panel._timer.isActive()
+    finally:
+        panel._timer.stop()
+
+
+def test_cable_test_cutoff_reports_the_last_switch_off_attempt(window):
+    results = [False, True]  # MainWindow's attempt fails, the panel's succeeds
+    window.device.turn_off = lambda: window.events.append("turn_off") or results.pop(0)
+    window._test_logging = False
+    panel = window.cable_test_panel
+    panel.set_device_and_plot(window.device)
+    panel._test_running = True
+    window._check_ext_temp_cutoff(status(61))
+    window._check_ext_temp_cutoff(status(61))
+    assert window.events.count("turn_off") == 2
+    assert "load switched off" in window.statusbar.currentMessage()
+    assert "could NOT" not in panel.status_label.text()

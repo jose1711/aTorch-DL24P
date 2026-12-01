@@ -49,3 +49,33 @@ def test_close_cancels_the_start_countdown_and_warns_only_if_finally_on(monkeypa
     assert not timer.isActive() and window._bl_start_delay_timer is None
     assert events == ["turn_off", "turn_off", "disconnect"] and "turn_on" not in events
     assert warnings == []
+
+
+def test_close_during_cable_test_switches_load_off_before_disconnect(monkeypatch):
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide6.QtGui import QCloseEvent
+    from load_test_bench.gui.main_window import MainWindow
+
+    QApplication.instance() or QApplication([])
+    events = []
+
+    def confirm(*args):
+        events.append("confirm")
+        return QMessageBox.Yes
+
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(confirm))
+    window = MainWindow()
+    window.device = Device(events, [True])
+    panel = window.cable_test_panel
+    panel.set_device_and_plot(window.device)
+    panel._test_running = True
+    panel._timer.start(250)
+    try:
+        event = QCloseEvent()
+        window.closeEvent(event)
+        assert event.isAccepted()
+        assert "confirm" in events and "turn_off" in events
+        assert events.index("confirm") < events.index("turn_off") < events.index("disconnect")
+        assert not panel._timer.isActive()
+    finally:
+        panel._timer.stop()
