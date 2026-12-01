@@ -304,7 +304,7 @@ Default battery presets in `resources/battery_capacity/`, shown in Battery Info 
 - `presets_rc_lipo.json` - RC LiPo: 2S-4S packs, `max_discharge_a` = C rating x capacity
 - `presets_coin.json` - Coin: LIR2025/2032/2450
 - `presets_lead_acid.json` - Lead acid: 6 V/12 V SLA blocks
-- `presets_test.json` - Battery Capacity test presets (CC, CP, CR modes)
+- `presets_test.json` - Battery Capacity test presets: two generic 6 V presets (CC, CR) and CC presets per chemistry and cell count (Li-Ion 1S/3S, LiFePO4, NiMH 1S/9V, 12 V lead acid) with matching voltage cutoff; the name gives the minimum capacity for the current (max 0.5C). Presets without `duration` keep the user's time limit
 
 Battery Load test presets are in `resources/battery_load/presets_test.json` (current/resistance sweeps, "Quick Health" presets from 0.06 A to 5 A, each with at least 3 current levels for a rated fit, and the pulse presets).
 

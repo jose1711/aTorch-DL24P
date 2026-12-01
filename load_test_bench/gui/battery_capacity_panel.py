@@ -1391,8 +1391,10 @@ class BatteryCapacityPanel(QWidget):
         self.type_combo.setCurrentIndex(data.get("discharge_type", 0))
         self.value_spin.setValue(data.get("value", 0.5))
         self.cutoff_spin.setValue(data.get("voltage_cutoff", 3.0))
-        # Time limit checkbox is user-only — presets only set the duration value
-        self.duration_spin.setValue(data.get("duration", 3600))
+        # Time limit checkbox is user-only — presets only set the duration value,
+        # and presets without a duration keep the user's time limit
+        if "duration" in data:
+            self.duration_spin.setValue(data["duration"])
         self._sync_hours_minutes()
 
     @Slot()

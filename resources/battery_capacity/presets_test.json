@@ -1,4 +1,13 @@
 {
   "CC 0.5A 6V": {"discharge_type": 0, "value": 0.5, "voltage_cutoff": 6.0, "timed": false, "duration": 3600},
-  "CR 15ohm 6V": {"discharge_type": 1, "value": 15.0, "voltage_cutoff": 6.0, "timed": false, "duration": 3600}
+  "CR 15ohm 6V": {"discharge_type": 1, "value": 15.0, "voltage_cutoff": 6.0, "timed": false, "duration": 3600},
+  "Li-Ion 1S 0.2A 3.0V ≥0.4Ah": {"discharge_type": 0, "value": 0.2, "voltage_cutoff": 3.0},
+  "Li-Ion 1S 0.5A 3.0V ≥1Ah": {"discharge_type": 0, "value": 0.5, "voltage_cutoff": 3.0},
+  "Li-Ion 1S 1A 3.0V ≥2Ah": {"discharge_type": 0, "value": 1.0, "voltage_cutoff": 3.0},
+  "Li-Ion 3S 0.5A 9.0V ≥1Ah": {"discharge_type": 0, "value": 0.5, "voltage_cutoff": 9.0},
+  "LiFePO4 1S 0.5A 2.5V ≥1Ah": {"discharge_type": 0, "value": 0.5, "voltage_cutoff": 2.5},
+  "NiMH 1S 0.2A 1.0V ≥0.4Ah": {"discharge_type": 0, "value": 0.2, "voltage_cutoff": 1.0},
+  "NiMH 1S 0.5A 1.0V ≥1Ah": {"discharge_type": 0, "value": 0.5, "voltage_cutoff": 1.0},
+  "NiMH 9V 0.05A 7.0V ≥0.1Ah": {"discharge_type": 0, "value": 0.05, "voltage_cutoff": 7.0},
+  "Lead Acid 12V 0.35A 10.5V 7Ah": {"discharge_type": 0, "value": 0.35, "voltage_cutoff": 10.5}
 }
