@@ -99,6 +99,7 @@ When re-enabling controls after a test ends/aborts, only the input for the activ
 - `BatteryChargerPanel` - Charger output characterization
 - `ChargerPanel` - AC adapter / charger load testing
 - `PowerBankPanel` - Power bank capacity and efficiency testing
+- `CableTestPanel` - Cable resistance: a reference sweep with short leads, then the same sweep through the cable (see "Cable Test" below)
 - `PlaceholderPanel` - Stand-in for not-yet-implemented test types
 - `BatteryInfoWidget` - Shared battery metadata fields (name, manufacturer, capacity, manufactured date) reused across test panels
 
@@ -320,6 +321,16 @@ The Battery Load summary rates the measured resistance per cell (`automation/res
 The "Est." button next to the capacity gives a conservative capacity of a LiPo pouch cell from its dimensions (`estimate_pouch_capacity_mah` in `automation/plausibility.py`, about 70-85 % of a typical cell), for unreadable labels.
 
 Note: the DL24P does not draw current below about 20 mA (a 0.02 A step reads 0 A), so sweep steps should start at 0.03 A.
+
+## Cable Test
+
+`CableTestPanel` (`gui/cable_test_panel.py`, logic in `automation/cable_test.py`) runs its own CC sweeps (no TestRunner, no logging session): MainWindow forwards every device status via `update_status()` and locks the other controls through `test_started`/`test_stopped`.
+- Steps wait until the load actually draws current (the DL24P can take several seconds after load-on); each step's value is the median of the settled samples (second half of the dwell, within 10 % of the setpoint). A step that never reaches its setpoint (source current limit) or a load that switches off stops the run.
+- Cable resistance = cable-run fit - reference fit (both conductors and contacts). USB cables are measured with the DL24P's screw-on USB adapter; the reference uses the shortest good cable available (source and adapter have sockets), so the result is relative to it (typically 30-60 mΩ low). The reference is kept in the session until a new one is run. Runs at different max current or with a changed source voltage give "Inconclusive".
+- USB cable types are rated by the voltage drop at the rated current (OK < 0.5 V, poor >= 0.75 V of 5 V); other types show only resistance, drop, loss and the equivalent AWG for the entered length.
+- Results are saved to `test_data/Cable_*.json` with `test_panel_type: "cable"` (listed in History; not loaded back into the panel).
+- Safety: mode, cutoff and the first current must each be accepted before the load is switched on, and a refused step current stops the run; a failed switch-off is reported (status and warning) instead of a normal end, also after an uncertain switch-on at start (`_report_failed_start`). Statuses without a COUNTERS reply (`measurement_valid` False) are ignored during a run; between runs such a status clears the last reading, and Start needs a valid reading of the current connection at most 3 s old (`STATUS_MAX_AGE_S`; the age counts from a device `received_at` stamp when a status has one). The state (connection, fresh reading, load off, source voltage) is checked again right before the device is configured, after any question to the user (`_ready_status`). The default type's current limit applies from the start. Closing the window during a run asks, stops it and switches the load off before disconnecting.
+- A cable run clearly below the reference (more than the 5 mΩ resolution) gives "Check reference" instead of a good result.
 
 ## Database Management
 

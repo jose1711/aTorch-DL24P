@@ -61,6 +61,7 @@ from .settings_dialog import SettingsDialog, DeviceSettingsDialog
 from .debug_window import DebugWindow
 from .database_dialog import DatabaseDialog
 from .battery_load_panel import BatteryLoadPanel
+from .cable_test_panel import CableTestPanel
 from .power_bank_panel import PowerBankPanel
 from .charger_panel import ChargerPanel
 from .battery_charger_panel import BatteryChargerPanel
@@ -274,7 +275,7 @@ class MainWindow(QMainWindow):
         # Re-enable input fields on all test panels
         for panel in [self.battery_capacity_panel, self.battery_load_panel,
                       self.battery_charger_panel,
-                      self.charger_panel, self.power_bank_panel]:
+                      self.charger_panel, self.power_bank_panel, self.cable_test_panel]:
             if hasattr(panel, 'set_inputs_enabled'):
                 panel.set_inputs_enabled(True)
 
@@ -283,7 +284,8 @@ class MainWindow(QMainWindow):
             for btn in (self.control_panel.cc_btn, self.control_panel.cp_btn,
                         self.control_panel.cv_btn, self.control_panel.cr_btn):
                 btn.setEnabled(False)
-            for panel in (self.battery_load_panel, self.charger_panel, self.battery_charger_panel):
+            for panel in (self.battery_load_panel, self.charger_panel, self.battery_charger_panel,
+                          self.cable_test_panel):
                 idx = self.bottom_tabs.indexOf(panel)
                 if idx >= 0:
                     self.bottom_tabs.setTabEnabled(idx, False)
@@ -495,6 +497,10 @@ class MainWindow(QMainWindow):
         self.charger_panel = ChargerPanel()
         self.bottom_tabs.addTab(self.charger_panel, "Charger Load")
 
+        self.cable_test_panel = CableTestPanel()
+        cable_idx = self.bottom_tabs.addTab(self.cable_test_panel, "Cable Test")
+        self.bottom_tabs.setTabToolTip(cable_idx, "Measure a cable's resistance: reference sweep, then the same sweep through the cable")
+
         self.battery_charger_panel = BatteryChargerPanel()
         charger_idx = self.bottom_tabs.addTab(self.battery_charger_panel, "Battery Charger Output")
         self.bottom_tabs.setTabToolTip(charger_idx, "Monitor and log battery charging sessions")
@@ -522,6 +528,10 @@ class MainWindow(QMainWindow):
         self.battery_capacity_panel.manual_save_requested.connect(self._on_manual_save)
         self.battery_capacity_panel.session_loaded.connect(self._on_session_loaded)
         self.battery_capacity_panel.export_csv_requested.connect(self._on_export_csv)
+
+        # Cable test runs its own sweeps; lock the other controls while it does
+        self.cable_test_panel.test_started.connect(self._disable_controls_during_test)
+        self.cable_test_panel.test_stopped.connect(self._enable_controls_after_test)
 
         # Connect battery load panel signals
         self.battery_load_panel.test_started.connect(self._on_battery_load_start)
@@ -781,14 +791,15 @@ class MainWindow(QMainWindow):
         """Adapt test panels to what the selected transport can control."""
         is_ble = connection_type == ConnectionType.BLE
         for panel in (self.battery_capacity_panel, self.battery_load_panel, self.charger_panel,
-                      self.battery_charger_panel, self.power_bank_panel):
+                      self.battery_charger_panel, self.power_bank_panel, self.cable_test_panel):
             if hasattr(panel, "set_ble_mode"):
                 panel.set_ble_mode(is_ble)
         self.status_panel.set_ble_mode(is_ble)
         self.plot_panel.set_ble_mode(is_ble)
 
         # Sweep tests need setpoint control, which Bluetooth does not offer
-        sweep_panels = (self.battery_load_panel, self.charger_panel, self.battery_charger_panel)
+        sweep_panels = (self.battery_load_panel, self.charger_panel, self.battery_charger_panel,
+                        self.cable_test_panel)
         if is_ble and self.bottom_tabs.currentWidget() in sweep_panels:
             self.bottom_tabs.setCurrentWidget(self.battery_capacity_panel)
         if not hasattr(self, "_sweep_tab_tooltips"):
@@ -861,6 +872,7 @@ class MainWindow(QMainWindow):
             self.battery_load_panel.set_device_and_plot(self.device, self.plot_panel)
             self.charger_panel.set_device_and_plot(self.device, self.plot_panel)
             self.battery_charger_panel.set_device_and_plot(self.device, self.plot_panel)
+            self.cable_test_panel.set_device_and_plot(self.device, self.plot_panel)
 
             self.connection_changed.emit(True)
             # Update main group title with device name
@@ -903,6 +915,7 @@ class MainWindow(QMainWindow):
         self.battery_load_panel.set_device_and_plot(None, None)
         self.charger_panel.set_device_and_plot(None, None)
         self.battery_charger_panel.set_device_and_plot(None, None)
+        self.cable_test_panel.set_device_and_plot(None, None)
 
         # Disconnect
         if self.device:
@@ -4089,6 +4102,7 @@ class MainWindow(QMainWindow):
         self.control_panel.pulse_comm_indicator()
 
         self.status_panel.update_status(status)
+        self.cable_test_panel.update_status(status)
 
         # Poll load state during test — abort test if load is off
         # This only applies to automated tests, not manual logging
@@ -4258,6 +4272,7 @@ class MainWindow(QMainWindow):
         self.charger_panel.set_connected(connected)
         self.battery_charger_panel.set_connected(connected)
         self.power_bank_panel.set_connected(connected)
+        self.cable_test_panel.set_connected(connected)
 
         # Update menu actions
         self.connect_action.setEnabled(not connected)
@@ -4431,6 +4446,17 @@ class MainWindow(QMainWindow):
                 event.ignore()
                 return
             self.test_runner.stop()
+
+        # The Cable Test runs its own sweeps (no test runner): stop it and switch the load off
+        # before the device is disconnected
+        if getattr(self.cable_test_panel, "_test_running", False):
+            reply = QMessageBox.question(
+                self, "Test Running", "A cable test is currently running. Stop it and quit?",
+                QMessageBox.Yes | QMessageBox.No)
+            if reply == QMessageBox.No:
+                event.ignore()
+                return
+            self.cable_test_panel._stop("Aborted", error=True)  # Warns if the load stays on
 
         # Save automation panel state before closing
         self._save_automation_panel_state()
