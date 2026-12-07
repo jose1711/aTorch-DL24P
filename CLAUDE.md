@@ -515,12 +515,12 @@ Key insight: Use QThreadPool with QRunnable for heavy operations, or implement r
 
 ## Test Coverage
 
-118 tests total across 6 test files:
-- `test_protocol.py` (38) - Atorch protocol encoding/decoding
-- `test_database.py` (13) - SQLite operations and models
-- `test_profiles.py` (12) - Test profile serialization
-- `test_alerts.py` (30) - Alert conditions (voltage, temp, capacity, etc.)
-- `test_export.py` (19) - CSV and JSON export
-- `test_px100_protocol.py` (31) - PX100 protocol commands/parsing
+349 tests across 28 test files, among them:
+- `test_protocol.py`, `test_ble_protocol.py`, `test_px100_protocol.py` - USB HID, Bluetooth LE and PX100 protocols
+- `test_database.py`, `test_export.py`, `test_profiles.py`, `test_alerts.py` - data layer, export, profiles, alert conditions
+- `test_cutoff_check.py`, `test_c_rate_check.py`, `test_resistance_probe.py`, `test_plausibility.py`, `test_resistance_rating.py` - safety checks and resistance rating
+- `test_pulse_test.py`, `test_cable_test*.py`, `test_temp_cutoff.py`, `test_monitor.py` - pulse test, cable test, temperature cutoff, Monitor and event command (logic and GUI)
+- `test_battery_history.py`, `test_temp_compensation.py`, `test_hppc.py`, `test_rate_capacity.py`, `test_load_profile.py`, `test_cell_matching.py`, `test_battery_report.py` - battery analysis features
+- GUI tests run headless: `QT_QPA_PLATFORM=offscreen`, `QStandardPaths.setTestModeEnabled(True)`, modal dialogs patched
 
 Run with: `pytest -v`

@@ -17,16 +17,30 @@ Both applications are designed for battery testing, characterization, and qualit
 
 **Device Control:**
 - USB HID connection (no serial adapter needed)
+- Bluetooth LE (DL24_BLE) for monitoring and load on/off, with software cutoff and time limit (limited by the firmware, see Known Issues)
 - Real-time plotting with auto-scaling
 - Live monitoring of voltage, current, power, temperature, capacity, and energy
 - Four load modes: Constant Current (CC), Constant Power (CP), Constant Voltage (CV), Constant Resistance (CR)
 
 **Test Panels:**
-- **Battery Capacity** - Discharge tests with voltage cutoff and time limits
-- **Battery Load** - Load curve characterization (current/power/resistance sweep)
-- **Battery Charger** - Charger output characterization
+- **Battery Capacity** - Discharge tests with voltage cutoff and time limits, test presets per chemistry; optional **Resistance Check** (a short pulse every few % of capacity: resistance by state of charge), **Rate Steps** (capacity at several currents in one test) and a **Profile** discharge type (a device's consumption from a CSV file, repeated until the cutoff: runtime with that device)
+- **Battery Load** - Load curve characterization (current/power/resistance sweep) with a rated internal resistance (OK / Warning / Bad), "Quick Health" presets from 0.06 A to 5 A, and a **Pulse** test (short current pulses from a base current, e.g. an RC car starting off; presets per model class)
+- **Battery Charger Output** - Charger output characterization
 - **Charger Load** - AC adapter load testing
 - **Power Bank Capacity** - Power bank capacity and efficiency testing
+- **Cable Test** - Cable resistance: a reference sweep with the shortest good leads, then the same sweep through the cable (USB cables rated by the voltage drop at their rated current)
+- **Monitor** - Logs voltage and the external probe temperature with the load off (e.g. a battery on an external charger), with events at a temperature or voltage limit
+
+**Battery Analysis:**
+- **Battery History** (Tools menu): all tests of one battery by its Serial Number, with state of health (capacity / nominal) and resistance over time
+- Capacity and resistance converted to 25 °C from the external temperature probe, so tests at different room temperatures are comparable
+- **Cell Matching** (Tools menu): grades tested cells (A/B/C by state of health, high resistance flagged) and groups them into series packs with the least capacity and resistance spread
+- **Battery report**: a one-page PDF or HTML report per battery (info, verdict, charts, list of tests)
+
+**Safety:**
+- Checks at start against the battery info: maximum current (datasheet value or C rating), per-cell minimum cutoff, predicted voltage drop of a sweep
+- Software temperature cutoff from the external probe (Settings → Testing → Safety); the DL24P itself only protects its own heatsink
+- Event command: runs a script of your own on the temperature cutoff and on Monitor events, e.g. to switch off a smart plug with the charger
 
 **Data Management:**
 - SQLite database for permanent storage
@@ -36,8 +50,9 @@ Both applications are designed for battery testing, characterization, and qualit
 - Session state persistence across restarts
 
 **Battery Presets:**
-- 30+ camera battery presets (Canon, Nikon, Lumix, Leica, etc.)
-- Household battery presets (Eneloop, 18650, etc.)
+- Categories: camera (Canon, Nikon, Lumix, Leica, etc.), cylindrical (18650, 21700, 14500, LiFePO4, etc.), AA/AAA/9V (Eneloop, 1.5 V Li-Ion), LiPo pouch, RC LiPo packs, coin cells and lead acid
+- Maximum discharge current in A or as a C rating (e.g. "15C"), protection board flag, dimensions and connector
+- Capacity estimate of a LiPo pouch cell from its dimensions (for unreadable labels)
 - User-defined custom presets
 - Manufactured date tracking
 
@@ -134,25 +149,35 @@ The DL24P may not be detected when plugged directly into a Thunderbolt port. Con
 1. Connect your DL24P via USB (through a hub on Apple Silicon Macs — see note above)
 2. On macOS, run `usb_prepare.py` if the device was power-cycled (see above)
 3. Select "USB HID" connection type and click "Connect"
-3. Choose a test panel (Battery Capacity, Battery Load, etc.)
-4. Configure test parameters
-5. Click "Start Test"
-6. Data is automatically saved to `~/.atorch/tests.db` and JSON files
+4. Choose a test panel (Battery Capacity, Battery Load, etc.)
+5. Configure test parameters
+6. Click "Start"
+7. Data is saved to the database and to JSON files in the data directory (see [User Data Locations](#user-data-locations))
 
 **Battery Capacity Test:**
 1. Select a battery preset or enter specs manually
 2. Set discharge current (CC mode)
 3. Set voltage cutoff (e.g., 3.0V for Li-Ion)
 4. Optionally enable time limit
-5. Click "Start Test"
+5. Click "Start"
 6. Test stops automatically at cutoff voltage
 
 **Battery Load Test:**
-1. Configure load sweep (current, power, or resistance)
-2. Set starting value, increment, and steps
-3. Set dwell time per step
-4. Click "Start Test"
-5. Creates a load curve showing voltage vs. load
+1. Select a test preset (e.g. "Quick Health") or configure the sweep: load type (current, power or resistance), Min, Max and Steps
+2. Set the dwell time per step and the voltage cutoff
+3. Click "Start"
+4. Creates a load curve showing voltage vs. load; current sweeps rate the internal resistance in the summary
+
+**Pulse Test (Battery Load, load type "Pulse"):**
+1. Select a pulse preset (e.g. "RC car 1-4A x6") or set Base and Pulse current, Count, Interval and Pulse Width
+2. Set the voltage cutoff to the voltage at which your device switches off
+3. Click "Start"
+4. After each pulse the battery must still supply the base current; the result is Passed, Low margin, Below cutoff or Tripped. The DL24P averages its readings over about a second, so the voltage during a short pulse is estimated from the battery's resistance
+
+**Monitor:**
+1. Tape the external temperature probe to the battery and connect the battery to the DL24P (and to its charger)
+2. Set the temperature limit (default 45 °C) and optionally a voltage limit
+3. Click "Start": the load stays off, voltage and temperature are logged, and each limit notifies you once and runs the event command (Settings → Testing → Safety)
 
 ### Test Viewer Application
 
@@ -162,7 +187,7 @@ python -m load_test_bench.viewer
 ```
 
 **Quick Start:**
-1. Application auto-loads test files from `~/.atorch/test_data/`
+1. Application auto-loads test files from `test_data/` in the data directory (see [User Data Locations](#user-data-locations))
 2. Switch between test type tabs (Battery Capacity, Battery Load, etc.)
 3. Check boxes to select datasets for comparison
 4. Choose X-axis parameter (Time, Current, Power, etc.)
@@ -217,10 +242,15 @@ load-test-bench/
 │   ├── data/             # Database and export
 │   ├── automation/       # Test profiles and runner
 │   └── alerts/           # Notifications
-├── tests/                # Unit tests (118 tests)
-├── resources/            # Battery presets, icons
-│   ├── battery_capacity/ # Camera and household battery presets
+├── tests/                # Unit and GUI tests (349 tests)
+├── resources/            # Presets, help, icons
+│   ├── battery_capacity/ # Battery presets by category, capacity test presets
+│   ├── battery_load/     # Load sweep, Quick Health and pulse test presets
+│   ├── battery_charger/  # Charger output presets
+│   ├── charger/          # Charger load presets
 │   ├── power_bank/       # Power bank presets
+│   ├── help/             # Built-in help (help.html)
+│   ├── load_profiles/    # Example load profiles (CSV)
 │   └── icons/            # Application icons
 ├── build.py              # PyInstaller build script
 └── run_load_test_bench.py # Launcher for frozen builds
@@ -235,13 +265,14 @@ pytest -v                 # Verbose output
 pytest tests/test_protocol.py  # Specific test file
 ```
 
-**Test Coverage:** 118 tests across 6 test files:
-- Protocol encoding/decoding
-- Database operations
-- Test profiles and serialization
+**Test Coverage:** 349 tests across 28 test files:
+- Protocol encoding/decoding (USB HID, Bluetooth LE, PX100 legacy)
+- Database operations, CSV/JSON export, test profiles
 - Alert conditions
-- CSV/JSON export
-- PX100 protocol (legacy)
+- Safety checks (cutoff, C rate, resistance probe, plausibility)
+- Resistance rating, pulse test, cable test, temperature cutoff, Monitor and event command
+- Battery History, temperature compensation, resistance check, rate steps, load profiles, cell matching and the battery report
+- GUI tests of the test panels (run headless with `QT_QPA_PLATFORM=offscreen`)
 
 ## Cross-Platform Compatibility
 
