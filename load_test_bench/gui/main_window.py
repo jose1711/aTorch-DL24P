@@ -614,7 +614,10 @@ class MainWindow(QMainWindow):
         self.power_bank_panel.test_stopped.connect(lambda: None)  # Placeholder for future use
 
         automation_content_layout.addWidget(self.bottom_tabs)
-        self.automation_content.setFixedHeight(380)
+        # Tall enough for the tallest panel, else its widgets are squeezed over each other
+        self._automation_height = max(380, self.bottom_tabs.minimumSizeHint().height()
+                                      + automation_content_layout.contentsMargins().top())
+        self.automation_content.setFixedHeight(self._automation_height)
         self.automation_content.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         main_layout.addWidget(self.automation_content, stretch=0)
 
@@ -4902,7 +4905,7 @@ class MainWindow(QMainWindow):
     def _toggle_battery_capacity_panel(self) -> None:
         """Toggle visibility of the Test Automation panel content."""
         is_visible = self.bottom_tabs.isVisible()
-        panel_height = 380
+        panel_height = self._automation_height
 
         if is_visible:
             # Collapse: store current window height, hide tabs, shrink window

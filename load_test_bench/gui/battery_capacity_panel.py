@@ -332,8 +332,11 @@ class BatteryCapacityPanel(QWidget):
         self.rate_rest_spin.setSuffix("s")
         self.rate_rest_spin.setToolTip("Rest with the load off before each further step")
         rate_inner.addWidget(self.rate_rest_spin)
-        self.rate_results = []  # RateStep of the running or last loaded test (button: under the summary)
+        self.rate_results = []  # RateStep of the running or last loaded test (buttons: next to the run time)
         params_panel_layout.addWidget(self.rate_group)
+        for group in (self.hppc_group, self.rate_group):  # Unchecked: only the title, to save height
+            group.toggled.connect(lambda checked, g=group: self._show_group_contents(g, checked))
+            self._show_group_contents(group, group.isChecked())
 
         # Add parameters panel to config layout
         config_layout.addWidget(params_panel)
@@ -385,7 +388,22 @@ class BatteryCapacityPanel(QWidget):
         font.setPointSize(14)
         font.setBold(False)  # Normal weight, not bold
         self.elapsed_label.setFont(font)
-        control_layout.addWidget(self.elapsed_label)
+        # Results of the optional parts of the test (outside their settings, which are locked during a test)
+        self.results_row = QHBoxLayout()
+        self.hppc_show_btn = QPushButton("R vs SoC")
+        self.hppc_show_btn.setToolTip("Resistance by state of charge measured by the last test")
+        self.hppc_show_btn.setEnabled(False)
+        self.hppc_show_btn.clicked.connect(self._show_hppc)
+        self.rate_show_btn = QPushButton("Rates")
+        self.rate_show_btn.setToolTip("Capacity at each current of the last test")
+        self.rate_show_btn.setEnabled(False)
+        self.rate_show_btn.clicked.connect(self._show_rates)
+        buttons_width = self.hppc_show_btn.sizeHint().width() + self.rate_show_btn.sizeHint().width()
+        self.results_row.addSpacing(buttons_width)  # Keeps the run time centered
+        self.results_row.addWidget(self.elapsed_label, 1)
+        self.results_row.addWidget(self.hppc_show_btn)
+        self.results_row.addWidget(self.rate_show_btn)
+        control_layout.addLayout(self.results_row)
 
         # Remaining time estimate
         self.remaining_label = QLabel("")
@@ -442,21 +460,6 @@ class BatteryCapacityPanel(QWidget):
         self.summary_table.setFixedHeight(table_height)
 
         summary_layout.addWidget(self.summary_table)
-
-        # Results of the optional parts of the test (outside their settings, which are locked during a test)
-        self.results_row = QHBoxLayout()
-        self.results_row.addStretch()
-        self.hppc_show_btn = QPushButton("R vs SoC")
-        self.hppc_show_btn.setToolTip("Resistance by state of charge measured by the last test")
-        self.hppc_show_btn.setEnabled(False)
-        self.hppc_show_btn.clicked.connect(self._show_hppc)
-        self.results_row.addWidget(self.hppc_show_btn)
-        self.rate_show_btn = QPushButton("Rates")
-        self.rate_show_btn.setToolTip("Capacity at each current of the last test")
-        self.rate_show_btn.setEnabled(False)
-        self.rate_show_btn.clicked.connect(self._show_rates)
-        self.results_row.addWidget(self.rate_show_btn)
-        summary_layout.addLayout(self.results_row)
         control_layout.addWidget(summary_group)
 
         control_layout.addStretch()
@@ -1128,7 +1131,10 @@ class BatteryCapacityPanel(QWidget):
 
         # Calculate median voltage
         try:
-            voltages = [r.get("voltage", 0) for r in readings if "voltage" in r]
+            # Loaded readings, like the median of a running test (saved files use voltage_v)
+            voltages = [r.get("voltage_v", r.get("voltage")) for r in readings
+                        if isinstance(r.get("voltage_v", r.get("voltage")), (int, float))
+                        and (r.get("current_a") is None or r.get("current_a") > 0.01)]
             print(f"DEBUG: Found {len(voltages)} voltage readings")
             if voltages:
                 sorted_voltages = sorted(voltages)
@@ -1620,6 +1626,13 @@ class BatteryCapacityPanel(QWidget):
     def _hppc_text(self) -> str:
         return "\n".join(f"{p.soc_pct:3.0f} %: {p.resistance_ohm * 1000:.0f} mΩ at {p.base_v:.2f} V"
                          for p in self.hppc_points)
+
+    @staticmethod
+    def _show_group_contents(group: QGroupBox, visible: bool) -> None:
+        for child in group.findChildren(QWidget, options=Qt.FindDirectChildrenOnly):
+            child.setVisible(visible)
+        # No empty frame under the title
+        group.setMaximumHeight(16777215 if visible else group.fontMetrics().height() + 6)
 
     def _show_hppc(self) -> None:
         from .hppc_dialog import HppcDialog

@@ -201,6 +201,9 @@ def test_time_axis_always_shows_the_date(app):
     # Months apart: whole dates
     (step, values), = axis.tickValues(start, start + 150 * 86400, 300)
     assert step >= 86400 and len(axis.tickStrings(values, 1, step)[0]) == 10
+    # A year just over 4 labels wide: a smaller step rather than one or two labels
+    (step, values), = axis.tickValues(start, start + 364.8 * 86400, 395)
+    assert len(values) >= 3
 
 
 def test_resistance_uncertainty_and_significant_change(tmp_path):

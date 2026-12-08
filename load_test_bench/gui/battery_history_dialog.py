@@ -37,7 +37,15 @@ class DateTimeAxis(pg.AxisItem):
         if span <= 0:
             return []
         wanted = max(2, int(size / 80))  # Room for one label per ~80 px
-        step = next((s for s in self.STEPS if span / s <= wanted), self.STEPS[-1])
+        index = next((i for i, s in enumerate(self.STEPS) if span / s <= wanted), len(self.STEPS) - 1)
+        values = self._values(minVal, maxVal, self.STEPS[index])
+        while len(values) < min(3, wanted) and index > 0:  # A step just too big leaves 1-2 labels
+            index -= 1
+            values = self._values(minVal, maxVal, self.STEPS[index])
+        return [(self.STEPS[index], values)]
+
+    @staticmethod
+    def _values(minVal, maxVal, step):
         if step >= 86400:
             # Whole days in local time
             first = datetime.fromtimestamp(minVal).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -50,7 +58,7 @@ class DateTimeAxis(pg.AxisItem):
             if value >= minVal:
                 values.append(value)
             value += step
-        return [(step, values)]
+        return values
 
     def tickStrings(self, values, scale, spacing):
         fmt = "%d.%m.%Y" if spacing >= 86400 else "%d.%m. %H:%M"

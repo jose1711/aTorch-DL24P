@@ -210,3 +210,17 @@ def test_saved_rate_settings_are_what_ran(window, tmp_path):
     panel.set_inputs_enabled(False)  # Results stay viewable during a test
     assert panel.rate_show_btn.isEnabled()
     panel.set_inputs_enabled(True)
+
+
+def test_loaded_summary_median_and_compact_options(window):
+    panel = window.battery_capacity_panel
+    readings = [{"timestamp": f"2026-01-01T10:00:{s:02d}", "voltage_v": v, "current_a": i, "capacity_mah": s}
+                for s, (v, i) in enumerate([(4.1, 0.0), (3.9, 1.0), (3.7, 1.0), (3.5, 1.0), (3.6, 0.0)])]
+    panel._update_summary_from_readings(readings)
+    assert panel.summary_voltage_item.text() == "3.700 V"  # Saved readings (voltage_v), loaded only
+    # Unchecked options take only their title; the panel fits the area below the plot
+    panel.rate_group.setChecked(False)
+    assert panel.rate_currents_edit.isHidden() and panel.rate_group.maximumHeight() < 50
+    panel.rate_group.setChecked(True)
+    assert not panel.rate_currents_edit.isHidden()
+    assert window.automation_content.height() >= window.bottom_tabs.minimumSizeHint().height()
