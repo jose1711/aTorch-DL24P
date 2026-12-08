@@ -378,11 +378,17 @@ The database management dialog (`Tools → Database Management`) provides:
 
 ## Collapsible Panel Implementation
 
+The Test Automation area has a fixed height: at least 380 px, more when the tallest test panel needs it (`_automation_height`, from `bottom_tabs.minimumSizeHint()`), else its widgets are squeezed over each other. Keep panels compact: unchecked optional groups of Battery Capacity (Resistance Check, Rate Steps) show only their title.
+
 The Test Automation panel uses a custom collapse approach:
 - Toggle button with arrow (▼/▶) controls visibility
 - Only `bottom_tabs` is hidden, header stays visible
 - Window height adjusted via `setFixedHeight()` during toggle, then constraints removed
 - `automation_content.setFixedHeight(0)` when collapsed prevents layout issues
+
+## Screenshots
+
+`python take_screenshots.py` makes the README screenshots (`screenshots/`) headless from generated demo data in a temporary data directory (see SCREENSHOTS.md); rerun it after visible GUI changes.
 
 ## PyInstaller Builds
 
@@ -515,7 +521,7 @@ Key insight: Use QThreadPool with QRunnable for heavy operations, or implement r
 
 ## Test Coverage
 
-349 tests across 28 test files, among them:
+368 tests across 28 test files, among them:
 - `test_protocol.py`, `test_ble_protocol.py`, `test_px100_protocol.py` - USB HID, Bluetooth LE and PX100 protocols
 - `test_database.py`, `test_export.py`, `test_profiles.py`, `test_alerts.py` - data layer, export, profiles, alert conditions
 - `test_cutoff_check.py`, `test_c_rate_check.py`, `test_resistance_probe.py`, `test_plausibility.py`, `test_resistance_rating.py` - safety checks and resistance rating

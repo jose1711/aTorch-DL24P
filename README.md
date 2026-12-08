@@ -88,7 +88,27 @@ Both applications are designed for battery testing, characterization, and qualit
 
 ## Screenshots
 
-*Coming soon*
+Made from generated demo data by `python take_screenshots.py` (headless, does not touch your data).
+
+**Battery Capacity test** - a discharge curve loaded from History, with its summary
+
+![Battery Capacity test](screenshots/test_bench_battery_capacity.png)
+
+**Battery Load test** - voltage vs. current sweep with the rated resistance
+
+![Battery Load test](screenshots/test_bench_battery_load.png)
+
+**Battery History** - state of health and resistance (with the 95 % interval of each fit) of one cell over a year
+
+![Battery History](screenshots/battery_history.png)
+
+**Cell Matching** - grades the tested cells and groups them into packs
+
+![Cell Matching](screenshots/cell_matching.png)
+
+**Test Viewer** - several capacity tests compared
+
+![Test Viewer](screenshots/test_viewer_main.png)
 
 ## Requirements
 
@@ -242,7 +262,7 @@ load-test-bench/
 │   ├── data/             # Database and export
 │   ├── automation/       # Test profiles and runner
 │   └── alerts/           # Notifications
-├── tests/                # Unit and GUI tests (349 tests)
+├── tests/                # Unit and GUI tests (368 tests)
 ├── resources/            # Presets, help, icons
 │   ├── battery_capacity/ # Battery presets by category, capacity test presets
 │   ├── battery_load/     # Load sweep, Quick Health and pulse test presets
@@ -265,7 +285,7 @@ pytest -v                 # Verbose output
 pytest tests/test_protocol.py  # Specific test file
 ```
 
-**Test Coverage:** 349 tests across 28 test files:
+**Test Coverage:** 368 tests across 28 test files:
 - Protocol encoding/decoding (USB HID, Bluetooth LE, PX100 legacy)
 - Database operations, CSV/JSON export, test profiles
 - Alert conditions
