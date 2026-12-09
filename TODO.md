@@ -6,12 +6,10 @@
 - Windows build not yet tested
 - Consider code signing for macOS distribution
 
-### Pre-Test Reset Sequence
-- Before each test starts, turn off the load and wait 5 seconds to ensure a known state
-- Sequence: load off → reset counters (mAh, Wh, time) → wait 5s → then proceed with test start
-- Applies to all test panels (Battery Capacity, Battery Load, Battery Charger, Charger Load, Power Bank)
-- This ensures consistent starting conditions regardless of what the device was doing before
-- Show countdown in status label during the wait (e.g. "Preparing... 5s")
+### Pre-Test Reset Sequence (partly done)
+- Done: every test panel switches the load off and resets the counters (mAh, Wh, time) before its test starts
+- Done: Battery Capacity and Power Bank wait the start delay with a countdown (captures the unloaded voltage)
+- Remaining: Battery Load, Charger Load and Battery Charger start right away, without a wait or countdown
 
 ### Database Schema Overhaul
 - **Issue**: The current database schema and how it's populated are out of sync with how data logging actually works
@@ -26,7 +24,9 @@
 
 ### Future Enhancements
 - Export to Excel format improvements
-- Historical data comparison/overlay features
+- Historical data comparison/overlay: the Test Viewer overlays tests; Battery History follows one battery
+  (by serial number) over time, Cell Matching and the battery report build on it. Not yet: overlaying the
+  discharge curves of one battery's tests in Battery History
 - Gzip-compressed JSON (.json.gz) for smaller session files (built-in `gzip` module, 70-90% compression)
 - **Clean up parameter naming above the chart** - Review and standardize the labels and units displayed in the control/status area above the plot panel for better clarity and consistency
 - **Consider moving Status indicator (ON/OFF) next to Load on/off switch** - May improve UI flow by grouping related controls/indicators together in the Control Panel instead of keeping status in Live Readings panel
@@ -49,7 +49,10 @@
 - The old SPP attempt sent queries without listening for the pushed `FF 55 01 02` reports; SPP carries the same data as BLE.
 
 ### Display Precision vs USB Protocol Precision
-- **Issue**: Device screen shows more precision than USB protocol transmits
+- **Energy: resolved** (USB HID): computed from the device's µAh capacity counter as the sum of voltage x
+  charge step (`protocol/energy.py`), kept within 1 mWh of the device's counter. Saved tests agree with the
+  device to about 0.5 mWh (it rounds). Bluetooth still has 10 mAh / 10 Wh resolution.
+- **Issue** (current, power): Device screen shows more precision than USB protocol transmits
 - **Current state**: Device transmits integer values via USB HID:
   - Current: integer mA (e.g., 49 mA, not 49.123 mA)
   - Power: integer mW (calculated from V×I)
@@ -76,6 +79,8 @@
   - R_load from device at offset 16-17
   - R_battery = R_total - R_load
 - **Device screen shows**: 1300-1400 mΩ stable range (1380 mΩ typical)
+- **Note**: the tests no longer depend on it. Battery resistance comes from current sweeps (fit with R² and
+  a 95 % interval), the Resistance Check pulses during a capacity test and the pulse test's estimate
 - **Next steps**:
   - Investigate if battery R is stored at a different offset
   - Check if there's a different encoding or data packing scheme

@@ -193,7 +193,7 @@ Profiles saved as JSON in `profiles/` directory.
 ## Known Protocol Details
 
 - Temperatures from device are in milli-°C (divide by 1000)
-- Energy is in mWh at offset 20 of counters response
+- Energy is in mWh at offset 20 of counters response (whole mWh); capacity at offset 24 in µAh. `USBHIDDevice` reports a finer energy: the sum of voltage x charge step over the capacity counter (`protocol/energy.py`, `EnergyIntegrator`, reset on connect and when the counters drop), kept within 1 mWh of the device's value
 - Load on/off flag at byte 48 of counters payload
 - Query commands must NOT include extra data bytes (breaks checksum)
 
@@ -521,8 +521,8 @@ Key insight: Use QThreadPool with QRunnable for heavy operations, or implement r
 
 ## Test Coverage
 
-368 tests across 28 test files, among them:
-- `test_protocol.py`, `test_ble_protocol.py`, `test_px100_protocol.py` - USB HID, Bluetooth LE and PX100 protocols
+372 tests across 29 test files, among them:
+- `test_protocol.py`, `test_ble_protocol.py`, `test_px100_protocol.py`, `test_energy.py` - USB HID, Bluetooth LE and PX100 protocols, finer energy
 - `test_database.py`, `test_export.py`, `test_profiles.py`, `test_alerts.py` - data layer, export, profiles, alert conditions
 - `test_cutoff_check.py`, `test_c_rate_check.py`, `test_resistance_probe.py`, `test_plausibility.py`, `test_resistance_rating.py` - safety checks and resistance rating
 - `test_pulse_test.py`, `test_cable_test*.py`, `test_temp_cutoff.py`, `test_monitor.py` - pulse test, cable test, temperature cutoff, Monitor and event command (logic and GUI)

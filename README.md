@@ -262,7 +262,7 @@ load-test-bench/
 │   ├── data/             # Database and export
 │   ├── automation/       # Test profiles and runner
 │   └── alerts/           # Notifications
-├── tests/                # Unit and GUI tests (368 tests)
+├── tests/                # Unit and GUI tests (372 tests)
 ├── resources/            # Presets, help, icons
 │   ├── battery_capacity/ # Battery presets by category, capacity test presets
 │   ├── battery_load/     # Load sweep, Quick Health and pulse test presets
@@ -285,8 +285,8 @@ pytest -v                 # Verbose output
 pytest tests/test_protocol.py  # Specific test file
 ```
 
-**Test Coverage:** 368 tests across 28 test files:
-- Protocol encoding/decoding (USB HID, Bluetooth LE, PX100 legacy)
+**Test Coverage:** 372 tests across 29 test files:
+- Protocol encoding/decoding (USB HID, Bluetooth LE, PX100 legacy), finer energy from the capacity counter
 - Database operations, CSV/JSON export, test profiles
 - Alert conditions
 - Safety checks (cutoff, C rate, resistance probe, plausibility)
