@@ -24,9 +24,9 @@
 
 ### Future Enhancements
 - Export to Excel format improvements
-- Historical data comparison/overlay: the Test Viewer overlays tests; Battery History follows one battery
-  (by serial number) over time, Cell Matching and the battery report build on it. Not yet: overlaying the
-  discharge curves of one battery's tests in Battery History
+- Historical data comparison/overlay: done. The Test Viewer overlays tests; Battery History follows one
+  battery (by serial number) over time, including its overlaid discharge curves; Cell Matching and the
+  battery report build on it
 - Gzip-compressed JSON (.json.gz) for smaller session files (built-in `gzip` module, 70-90% compression)
 - **Clean up parameter naming above the chart** - Review and standardize the labels and units displayed in the control/status area above the plot panel for better clarity and consistency
 - **Consider moving Status indicator (ON/OFF) next to Load on/off switch** - May improve UI flow by grouping related controls/indicators together in the Control Panel instead of keeping status in Live Readings panel

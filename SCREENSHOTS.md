@@ -15,6 +15,7 @@ Captured:
 - `test_bench_battery_capacity.png` - a capacity test loaded from History
 - `test_bench_battery_load.png` - a current sweep loaded from History
 - `battery_history.png` - Battery History of one cell
+- `battery_history_curves.png` - its discharge curves over a year
 - `cell_matching.png` - Cell Matching with packs of 2
 - `test_viewer_main.png` - Test Viewer comparing five capacity tests
 

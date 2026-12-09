@@ -177,6 +177,9 @@ def main() -> None:
     dialog.resize(900, 720)
     settle(0.5, until=lambda: not dialog.loading)
     grab(dialog, "battery_history.png")
+    dialog.plot_tabs.setCurrentIndex(1)
+    settle(0.5, until=lambda: not dialog.loading_curves)
+    grab(dialog, "battery_history_curves.png")
     dialog.close()
 
     window._show_cell_matching()
